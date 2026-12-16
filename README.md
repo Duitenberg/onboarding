@@ -45,9 +45,9 @@ The reference behind the levels. Read the pages when a level points to them, or 
 - [Debugging](handbook/debugging.md)
 - [Our research platform](handbook/research-platform.md): the stack, Docker and Docker Compose
 
-Systems (outlines, still being written):
+Systems:
 
-- [Databases](handbook/databases.md)
+- [Databases](handbook/databases.md) (outline, still being written)
 - [Authentication](handbook/authentication.md)
 - [Infrastructure as code](handbook/infrastructure-as-code.md)
 - [Telemetry](handbook/telemetry.md)
