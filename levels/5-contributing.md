@@ -5,7 +5,7 @@
 ## Read
 
 - [Working with coding agents](../handbook/coding-agents.md), all of it
-- The `README`, `CONTRIBUTING.md` and `AGENTS.md` of the project you pick
+- The `README` of the project you pick, and its `CONTRIBUTING.md` and `AGENTS.md` if it has them
 
 ## Build
 

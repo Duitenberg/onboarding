@@ -1,39 +1,52 @@
 # Infrastructure as code
 
-Your code runs somewhere: a server, a database, a DNS record, a storage bucket, the network between them. That is your infrastructure. Infrastructure as code (IaC) means you describe all of it in files, in Git, instead of clicking it together in a web portal.
+## What infrastructure as code is
 
-The rule I keep: if it runs in production and it is not in Git, it does not really exist. Nobody can review it, nobody can rebuild it when it breaks, and in half a year nobody remembers why that one setting is different. Including you.
+Your code always runs on something: a server, a database, a storage bucket, a DNS record that points your domain at the server, a network rule that decides who can reach it. All of that together is your infrastructure.
 
-This helps you in a few different ways:
+You can set up infrastructure by hand. You log into a cloud portal, click "create database", choose a size, type a name, and click through a few more screens. That works, once. Infrastructure as code (IaC) means you do the same thing by describing your infrastructure in files instead, and letting a tool create it from those files. The files live in Git, next to your application code, and go through pull requests like any other change.
 
-- **You can rebuild everything.** A server dies, a region goes down, you move to another provider: you run the same files again.
-- **Changes get reviewed.** A firewall rule or a database size goes through a pull request, like any other code.
-- **The files are the documentation.** What is running is exactly what is in the repository, not what someone remembers.
-- **Environments stay alike.** Staging and production come from the same files with different parameters, so a test on staging actually tells you something.
+Some of the tools you will see:
 
-## Declarative, not step by step
+- **[Terraform](https://developer.hashicorp.com/terraform)** and its open-source fork **[OpenTofu](https://opentofu.org/)**, which work with almost every cloud provider and many other services
+- **[Bicep](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview)**, Microsoft's language for Azure
+- **[Docker Compose](https://docs.docker.com/compose/)**, which describes which containers run together on one machine
+- **[Kubernetes](https://kubernetes.io/docs/concepts/overview/)** manifests, which describe services running across many machines
 
-Most IaC tools are declarative. You describe the end state ("there is a Postgres server of this size, with these databases"), and the tool works out what to create, change or leave alone. Running it twice gives the same result as running it once. That property is called idempotency, and it is the thing that makes IaC safe to run from CI.
+## Why it matters
 
-A script with ten `az` or `aws` commands is not the same thing. It works the first time, and the second time it fails halfway because the resource already exists.
+The rule I keep: if it runs in production and it is not in Git, it does not really exist. That sounds dramatic, so here is why:
+
+- **You can rebuild everything.** Servers die, cloud accounts get mixed up, and sometimes you need to move to another provider. With the infrastructure in files, you run them again and get the same setup. Without them, you are trying to remember which 40 settings you clicked six months ago.
+- **Changes get reviewed.** A firewall rule or a change in database size goes through a pull request, where someone else can ask "why?" before it happens. A click in a portal is reviewed by nobody.
+- **The files are the documentation.** What is running is exactly what is in the repository. You never have to ask the one person who set it up, who might have left the committee by then.
+- **Environments stay alike.** A staging and a production environment built from the same files, with different parameters, actually behave the same. That means testing on staging tells you something about production.
+
+## Declarative: describe the result, not the steps
+
+Most IaC tools are declarative. You do not write the steps to get there ("create a database, then set its size, then add a user"); you describe the end state ("there is a database of this size, with this user"). The tool compares that description with what currently exists, and works out what to create, change or leave alone.
+
+That gives you the most important property of IaC: running it twice gives the same result as running it once. This is called idempotency. It is what makes it safe to run your infrastructure files on every change from CI: if nothing changed, nothing happens.
+
+A script with ten cloud CLI commands in a row is not the same thing, even though it is also code. It works the first time. The second time, it fails halfway because the database already exists, and now your infrastructure is in a state that is half old and half new.
 
 ## Which tool for which layer
 
-There are a few layers, and each has its own tools:
+Infrastructure has layers, and each layer has its own tools:
 
 | Layer | What it covers | Tools |
 |---|---|---|
-| Provisioning | Machines, managed databases, networks, DNS, storage | [OpenTofu](https://opentofu.org/) or [Terraform](https://developer.hashicorp.com/terraform), [Bicep](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview) on Azure |
-| Configuration | What is installed and set up on a server | [Ansible](https://docs.ansible.com/), or a container image so there is nothing to configure |
-| Running services | Which containers run, how they talk to each other | [Docker Compose](https://docs.docker.com/compose/), [Kubernetes](https://kubernetes.io/docs/concepts/overview/) when one server is not enough |
+| Provisioning | Creating machines, managed databases, networks, DNS, storage | OpenTofu or Terraform, Bicep on Azure |
+| Configuration | What is installed and set up on a server | [Ansible](https://docs.ansible.com/), or a container image so there is nothing left to configure |
+| Running services | Which containers run, and how they talk to each other | Docker Compose, Kubernetes |
 
-Do not start with Kubernetes. For a student project, one server with Docker Compose goes a very long way. Kubernetes is great when you actually have many services across many machines, and a lot of extra work when you do not.
+Do not start with Kubernetes. It is built for many services across many machines, with automatic scaling and recovery, and it brings a lot of concepts and moving parts with it. For a student project, one server running Docker Compose goes a very long way, and you will understand every part of it.
 
-On Azure I use Bicep, because it is first-party and reads well. If you are not tied to one cloud, OpenTofu (the open-source fork of Terraform) is the safer bet. The ideas are the same in all of them.
+Which provisioning tool to pick mostly depends on your cloud. On Azure, Bicep is first-party, so it supports new features immediately and reads well. If you are not tied to one cloud, OpenTofu is the safer choice, because the same tool and the same skills work everywhere. The ideas in this guide are the same for all of them.
 
 ## What a good infrastructure file looks like
 
-The same things that make Python readable make IaC readable: clear names, typed parameters, and a short explanation of why. I always start a file with a comment on what it provisions and what it deliberately does not, and every parameter gets a description.
+The same things that make Python readable make infrastructure files readable: clear names, typed parameters, and explaining why. Here is a small Bicep file:
 
 ```bicep
 // Shared resources for the research platform: one log workspace for all services.
@@ -62,20 +75,22 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2022-10-01' = {
 output logWorkspaceId string = logs.id
 ```
 
-A few habits I keep:
+A few habits, and why:
 
-- **Derive names, do not type them.** One parameter, and every resource name is built from it. Then you never have to guess which database belongs to which app.
-- **Write down the numbers you chose and why.** A database size, a connection limit, a retention period: put the reason in the description. Those are exactly the values someone will want to change later without knowing what they affect.
-- **Alerts are infrastructure too.** "Tell me when the database disk is 70% full" belongs in the same file as the database.
+- **Start every file with what it creates, and what it deliberately does not.** Infrastructure is spread over several files, and the first question anyone has is "where is X defined?"
+- **Give every parameter a description.** Parameters are the values someone will want to change later. The description is where you explain what changing it affects.
+- **Derive names instead of typing them.** One `name` parameter, and every resource name is built from it. Then you can always tell which database belongs to which app, and two environments never collide.
+- **Write down why you chose a number.** A database size, a connection limit, a retention period: the reason behind it ("enough for 30 days of debugging, longer costs more") is exactly what someone needs before changing it, and it is not visible in the number itself.
+- **Alerts are infrastructure too.** "Tell us when the database disk is 70% full" belongs in the same file as the database, so a new database never goes live without it. See [Telemetry](telemetry.md#alerts).
 
 ## Docker Compose is infrastructure as code too
 
-For most projects in this committee, Compose is all you need. Treat the compose file with the same care:
+For most projects in this committee, Docker Compose is all the infrastructure you need, so treat the compose file with the same care:
 
 ```yaml
 services:
   db:
-    image: postgres:18
+    image: postgres:18.1
     env_file: .env
     volumes:
       - app-db-data:/var/lib/postgresql
@@ -95,16 +110,16 @@ volumes:
   app-db-data:
 ```
 
-- Pin your image versions, so a rebuild next month gives the same thing.
-- Use health checks and `depends_on` conditions, so the backend does not start against a database that is still booting.
-- Keep data in named volumes, so recreating a container does not delete your database.
-- Use one base file and small override files per environment (`compose.override.yml` for local development), instead of copies that drift apart.
+- **Pin exact image versions.** `postgres:latest` or even `postgres:18` can point to a different image next month, and then rebuilding the same file gives you a different setup. Pin at least the patch version, like `18.1`. A tag can still be moved by the publisher, so for a setup that should never change underneath you, pin the image digest (`postgres:18.1@sha256:...`), which always refers to exactly the same image.
+- **Use health checks and `depends_on` conditions.** Without them, the backend starts the moment the database container starts, before Postgres is ready to accept connections, and fails on its first query.
+- **Keep data in named volumes.** A container is meant to be thrown away and recreated. If the database files live inside the container, recreating it deletes your data.
+- **One base file, small overrides per environment.** A `compose.yml` with everything shared and a `compose.override.yml` with local development settings, instead of copies of the whole file that slowly drift apart.
 
 ## Deploying from CI
 
-I deploy infrastructure the same way I deploy code: from a GitHub Actions workflow on `main`, never from my laptop. Two things make that safe.
+Deploy infrastructure the same way you deploy code: from a GitHub Actions workflow on `main`, not from your laptop. On a laptop, it depends on which branch you had checked out, which local changes you forgot about, and which credentials happen to be logged in. From CI, every deployment comes from a reviewed commit, and there is a log of what ran.
 
-**No long-lived cloud keys in GitHub.** Use [OIDC](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect): the workflow proves to your cloud who it is, and gets a short-lived token. There is no key to leak.
+The question is how CI gets access to your cloud. The old way is to create a long-lived cloud key and store it as a GitHub secret. That key gives access to your whole infrastructure, never expires, and sits in a place many people can configure. The better way is [OIDC](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect): your cloud trusts GitHub to say which repository and branch a workflow runs from, and gives that workflow a token that is only valid for a few minutes. There is no key to leak.
 
 ```yaml
 permissions:
@@ -121,26 +136,22 @@ steps:
   - run: az deployment group create --resource-group rg-research --template-file iac/main.bicep
 ```
 
-**Prepare first, switch last.** A deployment is not one step. Create or update the infrastructure, back up the database, run the migrations, and only then point traffic at the new version. If anything before the switch fails, users are still on the old version and nothing is broken.
+The order of a deployment matters too. Prepare everything first: update the infrastructure, back up the database, run the database migrations. Only then switch traffic to the new version. If any of the preparation fails, users are still on the old version and nothing is broken. If you switch first and migrate after, a failed migration means a broken app for everyone.
 
-## Secrets and private networking
+## Secrets and networking
 
-Secrets do not go in infrastructure files either. Your files declare that a secret exists and where it is read from; the value lives in a secret store. See [Authentication](authentication.md#secrets).
+Secrets do not go in infrastructure files either, for the same reasons they do not go anywhere else in Git. Your files declare that a secret exists and where the app reads it from; the value itself lives in a secret store. See [Authentication](authentication.md#secrets).
 
-Do not open ports you do not need. Two things I like:
+Every open port on a server is a door someone on the internet can try. Two tools help you keep them closed:
 
-- [Tailscale](https://tailscale.com/kb/1151/what-is-tailscale) for reaching your own servers over a private network, with a stable address and no open SSH port to the internet.
-- A tunnel like [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/) for exposing a web app: the server connects out to Cloudflare, so nothing on the server has to accept connections from the internet.
+- **[Tailscale](https://tailscale.com/kb/1151/what-is-tailscale)** puts your own devices and servers on a private network. You reach your server over that network, with a stable address, and the server does not need an SSH port open to the whole internet.
+- **A tunnel like [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/)** exposes a web app without opening ports at all: the server makes an outgoing connection to Cloudflare, and Cloudflare sends your users' traffic through it.
 
 ## Our research platform
 
-Honestly, this is the part of our platform I would do differently today. What is in code:
+What is in code today: Docker Compose files per environment (`compose.yml` for the stack, `compose.override.yml` for local development, and separate files for Traefik and Cloudflare), and `cloudflared` on the server, forwarding public traffic to services that only listen on localhost.
 
-- Docker Compose files per environment: `compose.yml` for the stack, `compose.override.yml` for local development, and separate files for Traefik and for Cloudflare
-- `cloudflared` on the server, forwarding public traffic to services that only listen on localhost
-- a deploy script on the server that pulls the latest code and rebuilds the stack
-
-What is not: the server itself was set up by hand, and deploying means logging in and running that script. The repository also has GitHub Actions deploy workflows from the template, but they do not match the current server setup. If the server dies, rebuilding it means following `deployment.md` step by step. A good first contribution for anyone who wants to learn this: turn that document into code.
+What is not: the server itself was set up by hand, and deploying means logging in and running a script there. If the server dies, rebuilding it means following `deployment.md` step by step. Turning that document into code would be a good first project for anyone who wants to learn this.
 
 ## Further reading
 

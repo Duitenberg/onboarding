@@ -27,7 +27,7 @@ The sections are ordered from least to most experienced. The point is to help yo
 | [4. Systems](levels/4-systems.md) | [Exercise 4](exercises/04-serve-the-prices.md): serve prices from Postgres in Docker | [Our research platform](handbook/research-platform.md) and the systems pages below |
 | [5. Contributing](levels/5-contributing.md) | [Exercise 5](exercises/05-first-real-pr.md): your first PR on a committee project | [Working with coding agents](handbook/coding-agents.md) |
 
-Every level works the same way: read the pages, build the exercise, and check yourself against the "you can explain" list on the level page. Your coding agent reviews the exercise. When you finish a level, post a link to your repo in the committee chat, so people know where you are. From level 5 on, a person reviews your work.
+Level 0 is only setup: read the page, get your tools working, and move on once you can answer its "you can explain" list. From level 1 on, every level works the same way: read the pages, build the exercise, and check yourself against the "you can explain" list on the level page. Your coding agent reviews the exercise. When you finish one, post a link to your exercise repo in the committee chat, so people know where you are. From level 5 on, a person reviews your work.
 
 You do not have to start at level 0. Skim the "you can explain" list of a level: if you can already answer all of it, move on.
 
@@ -47,7 +47,7 @@ The reference behind the levels. Read the pages when a level points to them, or 
 
 Systems:
 
-- [Databases](handbook/databases.md) (outline, still being written)
+- [Databases](handbook/databases.md)
 - [Authentication](handbook/authentication.md)
 - [Infrastructure as code](handbook/infrastructure-as-code.md)
 - [Telemetry](handbook/telemetry.md)
