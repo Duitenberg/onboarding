@@ -20,7 +20,7 @@ With that setup, the platform tells your app who the user is, and your own code 
 
 ## When you do build it yourself
 
-Sometimes you need your own accounts anyway. Our research platform has them, for example. Then a few things are not optional, and it helps to know why.
+Sometimes you need your own accounts anyway. Our research platform has them, because we wanted to create accounts and integrations freely, without depending on an external platform. We host it on our own hardware, and the whole thing has to run on one machine or virtual machine through Docker Compose, which limits how much you can lean on external sign-in services. If you build it yourself, a few things are not optional, and it helps to know why.
 
 ### Hash passwords, never store them
 
