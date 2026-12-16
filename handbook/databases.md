@@ -80,10 +80,31 @@ That guarantee is called atomicity: the transaction is atomic, it cannot be spli
 
 ### Sessions
 
-In SQLAlchemy and SQLModel, you work with transactions through a [session](https://docs.sqlalchemy.org/en/20/orm/session_basics.html): you make your changes on the session and commit them together. A good pattern is one session per unit of work, like one request or one job, created at the start and closed at the end. Two things to avoid, and why:
+In SQLAlchemy and SQLModel, you work with transactions through a [session](https://docs.sqlalchemy.org/en/20/orm/session_basics.html): you make your changes on the session and commit them together. A good pattern is one session per unit of work, like one request or one job, created at the start and closed at the end.
+
+The "closed at the end" part matters more than it looks. While a session is working, it holds a database connection, and a database only has a limited number of those (see [Connections](#connections)). A session that is never closed never gives its connection back. Leak one per request, for example because an error skips the line that closes it, and the connections run out one by one. Then every new request waits for a connection that never comes, and all reads and writes just stop, for your whole app, and for every other app, script or migration that uses the same database. Nothing is wrong with the database itself; it simply has no connections left to give.
+
+That is why you never open and close sessions by hand. Use a `with` block, which always closes the session, also when an exception is raised halfway:
+
+```python
+# no: if anything between these lines raises, the session and its connection are never released
+session = Session(engine)
+session.add(quote)
+session.commit()
+session.close()
+
+# yes: the session is closed when the block ends, whatever happens inside it
+with Session(engine) as session:
+    session.add(quote)
+    session.commit()
+```
+
+In FastAPI, a dependency that yields the session does the same thing for every request.
+
+Two more things to avoid, and why:
 
 - **Sharing a session between threads.** A session is not thread-safe. Two threads using the same one mix their changes together and corrupt each other's work, in ways that only show up sometimes.
-- **Keeping a transaction open for a long time**, for example while waiting on an API call. An open transaction holds locks, and other queries that need the same rows wait for it. Do the slow work first, then open the transaction, write, and commit.
+- **Keeping a transaction open for a long time**, for example while waiting on an API call. An open transaction holds its connection the whole time, and it holds locks: other queries that need the same rows wait until it finishes. A few of those at once, and the rest of your app is waiting on one slow API. Do the slow work first, then open the transaction, write, and commit.
 
 ### Idempotency: safe to repeat
 
