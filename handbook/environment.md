@@ -12,7 +12,7 @@ wsl --install
 
 You can also just use Linux directly on any computer, which works great too.
 
-The language of the Linux terminal is [Bash](https://linuxcommand.org/lc3_learning_the_shell.php). Every command in this guide is a Bash command, and the scripts in our projects (setup, lint and test scripts) are Bash scripts too. You do not need to master it, but learn the basics: moving around folders (`cd`, `ls`, `pwd`), reading files (`cat`, `less`), searching (`grep`, `find`), [pipes](https://linuxcommand.org/lc3_lts0070.php) (`|`) and [environment variables](https://help.ubuntu.com/community/EnvironmentVariables). Agents also work through Bash all the time, so being able to read the commands they run is how you know what they are doing on your machine. [The Linux command line for beginners](https://ubuntu.com/tutorials/command-line-for-beginners) from Ubuntu is a good place to start.
+The language of the Linux terminal is [Bash](https://linuxcommand.org/lc3_learning_the_shell.php). Every command in this guide is a Bash command, and the scripts in our projects (setup, lint and test scripts) are Bash scripts too. You do not need to master it, but learn the basics: moving around folders (`cd`, `ls`, `pwd`), reading files (`cat`, `less`), searching (`grep`, `find`), [pipes](https://linuxcommand.org/lc3_lts0070.php) (`|`) and [environment variables](https://wiki.archlinux.org/title/Environment_variables). Agents also work through Bash all the time, so being able to read the commands they run is how you know what they are doing on your machine. [The Linux command line for beginners](https://ubuntu.com/tutorials/command-line-for-beginners) from Ubuntu is a good place to start.
 
 ## Version control: Git and GitHub
 
