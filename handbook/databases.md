@@ -125,7 +125,7 @@ Once you start looking for it, you design for it:
 
 Together, they are what make writes consistent in a world where things fail halfway. Atomicity makes sure a write never half-happens, so after a failure you are always in a clean state: either before the write or after it. Idempotency makes sure that from that state you can simply retry, without the retry making the write happen twice. Atomicity without idempotency means a safe failure you cannot safely recover from; idempotency without atomicity means retrying on top of half-written data.
 
-If you want to go deeper, [Designing Data-Intensive Applications](https://dataintensive.net/) by Martin Kleppmann is the book on this. Its chapter on transactions explains atomicity and the rest of ACID, including why the C means something different there than you would expect. Its chapters on stream processing and the future of data systems explain idempotence, and how systems that promise to process every message "exactly once" actually get there: by retrying until it works, and making sure every retry is idempotent.
+If you want to dive deeper into this, and into how data systems work in general, read [Designing Data-Intensive Applications](https://dataintensive.net/) by Martin Kleppmann. It is one of the best books on the topic.
 
 ## Indexes
 
