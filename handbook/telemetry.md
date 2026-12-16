@@ -31,6 +31,13 @@ You do not need all three on day one. Start with good logs, add metrics as soon 
 I already wrote in [Writing Python](writing-python.md#a-few-smaller-things) that logging is required. The next step is structured logging: instead of writing a sentence, every log line is an event name plus named fields, written out as JSON.
 
 ```python
+import logging
+
+import structlog
+
+logger = logging.getLogger(__name__)
+log = structlog.get_logger()
+
 # no: readable for you, useless to search
 logger.info(f"Loaded {len(quotes)} quotes for {ticker} in {elapsed:.2f}s")
 
@@ -56,10 +63,13 @@ import uuid
 
 import structlog
 
+structlog.contextvars.clear_contextvars()
 structlog.contextvars.bind_contextvars(request_id=str(uuid.uuid4()), ticker=ticker)
 ```
 
 Now every line from that request has the same `request_id`, and everything that happened in one failed request is a single filter away, even across many functions that know nothing about each other.
+
+Notice the `clear_contextvars()` first. A server reuses its threads and tasks for one request after another, and bound context stays until you clear it. Without that line, the `ticker`, or worse, the user ID of the previous request ends up on the log lines of the next one, so your logs point at the wrong request and can show one user's data next to another user's request. Clearing at the start of every request, usually in a middleware, makes sure each request starts with a clean slate.
 
 ### Assume your logs will leak
 

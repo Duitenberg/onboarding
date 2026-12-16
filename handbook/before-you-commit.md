@@ -43,6 +43,8 @@ repos:
         pass_filenames: false
 ```
 
+`pre-commit` is a tool like any other, so first add it to your dev dependencies with `uv add --dev pre-commit`.
+
 Install it once per repository with `uv run pre-commit install`.
 
 ## GitHub Actions
