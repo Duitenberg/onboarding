@@ -49,7 +49,7 @@ Install it once per repository with `uv run pre-commit install`.
 
 ## GitHub Actions
 
-[GitHub Actions](https://docs.github.com/en/actions) is GitHub's [CI/CD](https://en.wikipedia.org/wiki/CI/CD). It lets you run test suites, including more extensive ones, on a server: it rebuilds your whole project from scratch and runs all the tests, on a machine very similar to where the code will actually run. That checks that everything in the codebase still works as it did before, with your new change in it.
+[GitHub Actions](https://docs.github.com/en/actions) is GitHub's [CI/CD](https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment). It lets you run test suites, including more extensive ones, on a server: it rebuilds your whole project from scratch and runs all the tests, on a machine very similar to where the code will actually run. That checks that everything in the codebase still works as it did before, with your new change in it.
 
 Believe it or not, your computer, where you write the code, will probably be slightly different from the place where the code will be hosted, or where the final version of the code will live. That difference is worth testing, and it is the main reason CI/CD exists. It lets other people, reviewers for example, see that your change passes the test suites, and it lets you set up the testing environment as close as possible to how the code will run on the actual server. For example, to check that you are not relying on some random operating system library that only exists on your computer.
 

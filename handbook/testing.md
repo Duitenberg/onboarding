@@ -1,8 +1,8 @@
 # Testing
 
-A test is an [oracle](https://en.wikipedia.org/wiki/Test_oracle) that sits outside the implementation. It checks what the code is supposed to do, not how it happens to do it. So do not write tests that mirror the implementation itself. A test that repeats the code line by line passes when the code is wrong in exactly the same way.
+A test is an oracle that sits outside the implementation. It checks what the code is supposed to do, not how it happens to do it. So do not write tests that mirror the implementation itself. A test that repeats the code line by line passes when the code is wrong in exactly the same way.
 
-I do not really like [test-driven development](https://en.wikipedia.org/wiki/Test-driven_development). When you start writing code, it is pretty ambitious, maybe even delusional, to think you already know how all of the code will look, or what needs to be tested. There are other ways to develop. I prefer data-driven or [domain-driven development](https://en.wikipedia.org/wiki/Domain-driven_design): you first build the data types and the domain model for the system you are building. Once those are right, the code follows from them, and so does what you need to test.
+I do not really like [test-driven development](https://martinfowler.com/bliki/TestDrivenDevelopment.html). When you start writing code, it is pretty ambitious, maybe even delusional, to think you already know how all of the code will look, or what needs to be tested. There are other ways to develop. I prefer data-driven or [domain-driven development](https://martinfowler.com/bliki/DomainDrivenDesign.html): you first build the data types and the domain model for the system you are building. Once those are right, the code follows from them, and so does what you need to test.
 
 Before writing the tests, I write down what the change actually needs in terms of testing, not what is easy to cover:
 

@@ -58,7 +58,7 @@ A program is almost never one thing. A request to an API might spend its time li
 
 Say you make the Python processing ten times faster. Impressive work, but the request goes from 500 to 428 ms. Make the database query ten times faster instead, and it goes from 500 to 140 ms.
 
-That is [Amdahl's law](https://en.wikipedia.org/wiki/Amdahl%27s_law): the speedup of the whole is limited by how much of the time is spent in the part you improve. It has a second consequence that is just as important. After the database fix, the query is 40 of the 140 ms, and the Python processing (80 ms) is now the biggest stage. Every optimization makes the part you optimized less important, and moves the bottleneck somewhere else. Optimizing the same part again gives you less and less.
+That is Amdahl's law, named after Gene Amdahl, who [described it in 1967](https://doi.org/10.1145/1465482.1465560): the speedup of the whole is limited by how much of the time is spent in the part you improve. It has a second consequence that is just as important. After the database fix, the query is 40 of the 140 ms, and the Python processing (80 ms) is now the biggest stage. Every optimization makes the part you optimized less important, and moves the bottleneck somewhere else. Optimizing the same part again gives you less and less.
 
 So performance work is never "make this function fast". It is: find the stage that takes the biggest share right now, improve it, measure again, and see which stage is the biggest now. And stop when you are within the budget you actually need, because each next step costs more for less.
 

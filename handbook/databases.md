@@ -12,7 +12,7 @@ For almost everything in this committee, that database is [PostgreSQL](https://w
 
 A relational database stores data in tables. A table has columns (the fields, each with a type) and rows (the records). Every table has a primary key: the column, or combination of columns, that uniquely identifies a row. Tables point at each other with foreign keys: a price row points at the listing it belongs to.
 
-The most important idea in modeling is to store every fact once. If the company name of a ticker is stored in the listings table, the prices table and the reports table, then one day it changes in one place and not in the others, and now your data contradicts itself. Instead, the name lives in one table, and the other tables refer to it by key. This is called [normalization](https://en.wikipedia.org/wiki/Database_normalization), and it removes a whole category of bugs where the data slowly drifts out of sync with itself.
+The most important idea in modeling is to store every fact once. If the company name of a ticker is stored in the listings table, the prices table and the reports table, then one day it changes in one place and not in the others, and now your data contradicts itself. Instead, the name lives in one table, and the other tables refer to it by key. This is called [normalization](https://learn.microsoft.com/en-us/office/troubleshoot/access/database-normalization-description), and it removes a whole category of bugs where the data slowly drifts out of sync with itself.
 
 In Python, with [SQLModel](https://sqlmodel.tiangolo.com/tutorial/), the model of a listing and its daily prices looks like this:
 
@@ -68,18 +68,26 @@ A few things to keep in mind:
 - **Always read generated migrations.** Alembic guesses. A renamed column often comes out as "drop the old column, add a new one", which deletes the data in it.
 - **Change things in small steps when code is running against them.** During a deployment, the old version of your app can still be running while the new schema is already there. To rename a column safely: add the new column, copy the data over, switch the code to the new column, and only remove the old one in a later deployment. Every step works with both the old and the new code.
 
-## Transactions and sessions
+## Consistent writes: atomicity and idempotency
 
-A transaction groups several changes into one unit that either completely happens or does not happen at all. The textbook example is a transfer: money leaves one account and arrives in another. If the program crashes between those two steps without a transaction, the money just disappears. With a transaction, the database guarantees that both happen, or neither. The [Postgres tutorial](https://www.postgresql.org/docs/current/tutorial-transactions.html) explains it well.
+Writes go wrong in two ways that have nothing to do with your logic: they can half-happen, and they can happen twice. Two properties protect you against those, atomicity and idempotency, and they are worth understanding as a pair.
+
+### Atomicity: all or nothing
+
+A transaction groups several changes into one unit that either completely happens or does not happen at all. The textbook example is a transfer: money leaves one account and arrives in another. If the program crashes between those two steps without a transaction, the money just disappears. With a transaction, the database guarantees that both happen, or neither.
+
+That guarantee is called atomicity: the transaction is atomic, it cannot be split into a part that happened and a part that did not. It is the A in ACID (atomicity, consistency, isolation, durability), the set of guarantees a database like Postgres gives you for transactions. The [Postgres tutorial](https://www.postgresql.org/docs/current/tutorial-transactions.html) explains how to use them.
+
+### Sessions
 
 In SQLAlchemy and SQLModel, you work with transactions through a [session](https://docs.sqlalchemy.org/en/20/orm/session_basics.html): you make your changes on the session and commit them together. A good pattern is one session per unit of work, like one request or one job, created at the start and closed at the end. Two things to avoid, and why:
 
 - **Sharing a session between threads.** A session is not thread-safe. Two threads using the same one mix their changes together and corrupt each other's work, in ways that only show up sometimes.
 - **Keeping a transaction open for a long time**, for example while waiting on an API call. An open transaction holds locks, and other queries that need the same rows wait for it. Do the slow work first, then open the transaction, write, and commit.
 
-## Idempotency: writes you can safely repeat
+### Idempotency: safe to repeat
 
-Transactions make one write all-or-nothing. But there is a second problem they do not solve: what happens when the same write is done twice?
+Atomicity makes one write all-or-nothing. But there is a second problem it does not solve: what happens when the same write is done twice?
 
 That happens far more often than you would think, and usually not because of a bug in your logic. A data job crashes after 300 of 500 tickers and runs again from the start. A user double-clicks a button. A message queue delivers the same message twice, which most queues are allowed to do. And the trickiest one: your code sends a write to the database or to an API, and the connection drops before the answer comes back. Did the write happen or not? You cannot know. The only safe thing to do is try again, and that is only safe if doing it twice does no harm.
 
@@ -113,7 +121,11 @@ Once you start looking for it, you design for it:
 
 - **Use an idempotency key when there is no natural key.** For things like placing an order, there is nothing in the data itself that makes two orders "the same". So the client generates a unique ID for the request, and the server stores it with a unique constraint. A retry with the same ID finds the existing record and returns it, instead of placing a second order. Payment APIs work this way; [Stripe's documentation](https://docs.stripe.com/api/idempotent_requests) explains it well.
 
-Together, transactions and idempotency are what make writes consistent in a world where things fail halfway: a transaction makes sure a write does not half-happen, and idempotency makes sure that retrying it does not make it happen twice.
+### Why you need both
+
+Together, they are what make writes consistent in a world where things fail halfway. Atomicity makes sure a write never half-happens, so after a failure you are always in a clean state: either before the write or after it. Idempotency makes sure that from that state you can simply retry, without the retry making the write happen twice. Atomicity without idempotency means a safe failure you cannot safely recover from; idempotency without atomicity means retrying on top of half-written data.
+
+If you want to go deeper, [Designing Data-Intensive Applications](https://dataintensive.net/) by Martin Kleppmann is the book on this. Its chapter on transactions explains atomicity and the rest of ACID, including why the C means something different there than you would expect. Its chapters on stream processing and the future of data systems explain idempotence, and how systems that promise to process every message "exactly once" actually get there: by retrying until it works, and making sure every retry is idempotent.
 
 ## Indexes
 

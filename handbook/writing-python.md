@@ -6,7 +6,7 @@ If you are new to Python, I recommend any 2, 3 or 6 hour YouTube course that cov
 
 ## Linting and naming
 
-Within Python there is something called [linting](https://en.wikipedia.org/wiki/Lint_%28software%29). You can write the same code in many different ways; a linter keeps your code readable and maintainable by enforcing one consistent way. I use [Ruff](https://docs.astral.sh/ruff/) for linting and formatting.
+Within Python there is something called [linting](https://docs.astral.sh/ruff/linter/). You can write the same code in many different ways; a linter keeps your code readable and maintainable by enforcing one consistent way. I use [Ruff](https://docs.astral.sh/ruff/) for linting and formatting.
 
 An example is variable naming. It is a much discussed topic and everybody is very opinionated about it. If you look at researchers' code, or the code that comes with papers, you will find a lot of short variable names. They write their code like math equations. In production, at real companies, people keep variable and function names as actual words that you can read in one go.
 
@@ -143,7 +143,7 @@ def annualized_volatility(daily_returns: pd.Series, trading_days: int = 252) -> 
 ## Further reading
 
 - The [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) if you want to go a bit deeper.
-- The [SOLID principles](https://en.wikipedia.org/wiki/SOLID) of programming.
+- The [SOLID principles](https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html) of programming.
 
 ---
 

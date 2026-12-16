@@ -1,2 +1,4 @@
-# Sites that block CI bots with 403; checked by hand.
+# Sites that refuse automated requests from CI. Check these links by hand when you change them.
 ^https://www\.npmjs\.com
+^https://www\.investopedia\.com
+^https://doi\.org/10\.1145/
