@@ -77,6 +77,44 @@ In SQLAlchemy and SQLModel, you work with transactions through a [session](https
 - **Sharing a session between threads.** A session is not thread-safe. Two threads using the same one mix their changes together and corrupt each other's work, in ways that only show up sometimes.
 - **Keeping a transaction open for a long time**, for example while waiting on an API call. An open transaction holds locks, and other queries that need the same rows wait for it. Do the slow work first, then open the transaction, write, and commit.
 
+## Idempotency: writes you can safely repeat
+
+Transactions make one write all-or-nothing. But there is a second problem they do not solve: what happens when the same write is done twice?
+
+That happens far more often than you would think, and usually not because of a bug in your logic. A data job crashes after 300 of 500 tickers and runs again from the start. A user double-clicks a button. A message queue delivers the same message twice, which most queues are allowed to do. And the trickiest one: your code sends a write to the database or to an API, and the connection drops before the answer comes back. Did the write happen or not? You cannot know. The only safe thing to do is try again, and that is only safe if doing it twice does no harm.
+
+That property has a name: idempotency. An operation is idempotent if doing it twice has the same effect as doing it once. The word comes from math, where it means a function you can apply again without changing the result: taking the absolute value of a number that is already absolute changes nothing.
+
+The difference is often small in the code:
+
+```sql
+-- idempotent: run it once or five times, the balance is 100
+UPDATE account SET balance = 100 WHERE id = 42;
+
+-- not idempotent: every retry adds another 10
+UPDATE account SET balance = balance + 10 WHERE id = 42;
+```
+
+Setting a value is idempotent; changing it relative to what is already there is not. The same split exists in web APIs: [HTTP](https://developer.mozilla.org/en-US/docs/Glossary/Idempotent) defines `PUT` (replace this resource) and `DELETE` as idempotent, and `POST` (create something new) as not, so clients and proxies know which requests they may retry on their own.
+
+Once you start looking for it, you design for it:
+
+- **Give your data a natural key**, and let the database enforce it. A price is identified by its listing and its date, so that pair is the primary key. Now a second insert of the same price cannot create a duplicate; it can only fail or overwrite.
+- **Use upserts for writes that may be repeated.** An [upsert](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT) inserts the row, or updates it if it already exists, so the second run overwrites the first run's rows with the same values:
+
+  ```sql
+  INSERT INTO price_bar_daily (listing_id, trading_date, close, volume)
+  VALUES (:listing_id, :trading_date, :close, :volume)
+  ON CONFLICT (listing_id, trading_date)
+  DO UPDATE SET close = EXCLUDED.close, volume = EXCLUDED.volume;
+  ```
+
+  With this, a failed price job is fixed by simply running it again. Nobody has to find and delete the half-written rows first.
+
+- **Use an idempotency key when there is no natural key.** For things like placing an order, there is nothing in the data itself that makes two orders "the same". So the client generates a unique ID for the request, and the server stores it with a unique constraint. A retry with the same ID finds the existing record and returns it, instead of placing a second order. Payment APIs work this way; [Stripe's documentation](https://docs.stripe.com/api/idempotent_requests) explains it well.
+
+Together, transactions and idempotency are what make writes consistent in a world where things fail halfway: a transaction makes sure a write does not half-happen, and idempotency makes sure that retrying it does not make it happen twice.
+
 ## Indexes
 
 Without an index, finding all prices for AAPL means Postgres reads every row in the table and checks each one. That is called a sequential scan. With a few thousand rows you do not notice. With fifty million price rows, one query takes seconds.
@@ -88,21 +126,6 @@ Indexes are not free, which is why you do not put one on every column. Every ins
 The order of columns in an index matters. An index on `(listing_id, trading_date)` helps with "all prices of this listing" and "prices of this listing between two dates", because it is sorted by listing first. It does not help with "all prices on this date across all listings", for the same reason a phone book sorted by last name does not help you find everyone with a certain first name.
 
 To see what Postgres actually does with a query, put [`EXPLAIN ANALYZE`](https://www.postgresql.org/docs/current/using-explain.html) in front of it. If a query on a big table shows `Seq Scan` where you expected `Index Scan`, you have most likely found your missing index. [Use The Index, Luke](https://use-the-index-luke.com/) is the best free explanation of all of this.
-
-## Writing data safely: jobs you can run twice
-
-Data jobs fail halfway. The API times out after 300 of 500 tickers, the server restarts, someone cancels the run. Then the job runs again, and the question is what happens to the 300 rows that were already written. If the answer is "they are inserted twice" or "the job crashes on a duplicate", every failure needs someone to clean up by hand.
-
-The goal is a job that is idempotent: running it twice gives the same result as running it once. In Postgres, the tool for that is an [upsert](https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT): insert the row, or update it if it already exists.
-
-```sql
-INSERT INTO price_bar_daily (listing_id, trading_date, close, volume)
-VALUES (:listing_id, :trading_date, :close, :volume)
-ON CONFLICT (listing_id, trading_date)
-DO UPDATE SET close = EXCLUDED.close, volume = EXCLUDED.volume;
-```
-
-Together with the primary key on `(listing_id, trading_date)`, rerunning the job just rewrites the same rows. A failed run is fixed by running it again.
 
 ## Connections
 

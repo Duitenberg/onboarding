@@ -26,7 +26,7 @@ The rule I keep: if it runs in production and it is not in Git, it does not real
 
 Most IaC tools are declarative. You do not write the steps to get there ("create a database, then set its size, then add a user"); you describe the end state ("there is a database of this size, with this user"). The tool compares that description with what currently exists, and works out what to create, change or leave alone.
 
-That gives you the most important property of IaC: running it twice gives the same result as running it once. This is called idempotency. It is what makes it safe to run your infrastructure files on every change from CI: if nothing changed, nothing happens.
+That gives you the most important property of IaC: running it twice gives the same result as running it once. This is called idempotency, the same idea as in [Databases](databases.md#idempotency-writes-you-can-safely-repeat). It is what makes it safe to run your infrastructure files on every change from CI: if nothing changed, nothing happens.
 
 A script with ten cloud CLI commands in a row is not the same thing, even though it is also code. It works the first time. The second time, it fails halfway because the database already exists, and now your infrastructure is in a state that is half old and half new.
 
