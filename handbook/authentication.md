@@ -20,7 +20,7 @@ With that setup, the platform tells your app who the user is, and your own code 
 
 ## When you do build it yourself
 
-Sometimes you need your own accounts anyway. Our research platform has them, because it started from the [FastAPI full-stack template](https://github.com/fastapi/full-stack-fastapi-template). Then a few things are not optional, and it helps to know why.
+Sometimes you need your own accounts anyway. Our research platform has them, for example. Then a few things are not optional, and it helps to know why.
 
 ### Hash passwords, never store them
 
