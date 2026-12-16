@@ -1,0 +1,2 @@
+# Sites that block CI bots with 403; checked by hand.
+^https://www\.npmjs\.com
