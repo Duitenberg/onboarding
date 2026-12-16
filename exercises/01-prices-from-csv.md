@@ -2,9 +2,9 @@
 
 This exercise is short and meant to get you familiar with the domain and the data itself. It comes with a prompt you can give your coding agent. The agent sets up the basis and layout of the project, you write the code yourself, and then the agent reviews your work. That way you still do the learning, without having to figure out the whole project setup on day one.
 
-Download daily prices for Apple as a CSV from the EODHD demo API by opening this link in your browser: <https://eodhd.com/api/eod/AAPL.US?api_token=demo&fmt=csv>. The demo key only works for a few tickers, such as `AAPL.US`, `TSLA.US` and `AMZN.US`.
+Download daily prices for Apple as a CSV from the [EODHD](https://eodhd.com/) demo API by opening this link in your browser: <https://eodhd.com/api/eod/AAPL.US?api_token=demo&fmt=csv>. The demo key only works for a few tickers, such as `AAPL.US`, `TSLA.US` and `AMZN.US`.
 
-Load it with pandas, compute the daily returns and the 50-day moving average, plot the close price together with the moving average, and find the worst day and the maximum drawdown.
+Load it with [pandas](https://pandas.pydata.org/docs/getting_started/index.html), compute the daily returns and the 50-day [moving average](https://www.investopedia.com/terms/m/movingaverage.asp), plot the close price together with the moving average, and find the worst day and the [maximum drawdown](https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp).
 
 Prompt for your agent:
 

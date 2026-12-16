@@ -2,7 +2,7 @@
 
 This exercise is short and meant to get you familiar with the domain and the data itself. It comes with a prompt you can give your coding agent. The agent sets up the basis and layout of the project, you write the code yourself, and then the agent reviews your work. That way you still do the learning, without having to figure out the whole project setup on day one.
 
-Build one loader with two adapters: one that reads the CSV file from [exercise 1](01-prices-from-csv.md), and one that calls the EODHD API directly. Both return the same typed `Quote` objects, validate every row, and raise an error on missing or invalid values. Then check whether the two sources actually agree on the close prices.
+Build one loader with two [adapters](https://refactoring.guru/design-patterns/adapter): one that reads the CSV file from [exercise 1](01-prices-from-csv.md), and one that calls the EODHD API directly. Both return the same typed `Quote` objects, validate every row, and raise an error on missing or invalid values. Then check whether the two sources actually agree on the close prices.
 
 Prompt for your agent:
 
